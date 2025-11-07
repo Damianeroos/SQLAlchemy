@@ -1,8 +1,15 @@
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, Float, select, delete, ForeignKey
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, Float, select, delete, ForeignKey, Table
 from sqlalchemy.orm import declarative_base, Session, relationship
 import random
 
 Base = declarative_base()
+
+enrollments = Table(
+    "enrollments",
+    Base.metadata,
+    Column("experiment_id", Integer, ForeignKey("Experiment.id"), primary_key=True),
+    Column("subject_id", Integer, ForeignKey("Subject.id"), primary_key=True)
+)
 
 class Experiment(Base):
     __tablename__='Experiment'
@@ -11,6 +18,7 @@ class Experiment(Base):
     created_at = Column(Integer, nullable=False)
     finished = Column(Boolean, default=False)
     datapoint = relationship("DataPoint", back_populates="experiment")
+    subject = relationship("Subject", secondary=enrollments, back_populates="experiment")
 
 class DataPoint(Base):
     __tablename__='DataPoint'
@@ -19,6 +27,12 @@ class DataPoint(Base):
     target_value = Column(Float, nullable=False)
     experiment_id = Column(Integer, ForeignKey("Experiment.id"))
     experiment = relationship("Experiment", back_populates="datapoint")
+
+class Subject(Base):
+    __tablename__='Subject'
+    id = Column(Integer, primary_key=True)
+    gdpr_accepted = Column(Boolean, default=False)
+    experiment = relationship("Experiment", secondary=enrollments, back_populates="subject")
 
 def main():
     engine = create_engine("sqlite:///test.db", echo=True)
@@ -70,4 +84,5 @@ def main():
 
 
 if __name__ == "__main__":
+    print("start")
     main()
