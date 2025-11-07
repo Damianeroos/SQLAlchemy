@@ -1,5 +1,5 @@
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, Float, select, delete
-from sqlalchemy.orm import declarative_base, Session
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, Float, select, delete, ForeignKey
+from sqlalchemy.orm import declarative_base, Session, relationship
 import random
 
 Base = declarative_base()
@@ -10,11 +10,15 @@ class Experiment(Base):
     title = Column(String(50), nullable=False)
     created_at = Column(Integer, nullable=False)
     finished = Column(Boolean, default=False)
+    datapoint = relationship("DataPoint", back_populates="experiment")
+
 class DataPoint(Base):
     __tablename__='DataPoint'
     id = Column(Integer, primary_key=True)
     real_value = Column(Float, nullable=False)
     target_value = Column(Float, nullable=False)
+    experiment_id = Column(Integer, ForeignKey("Experiment.id"))
+    experiment = relationship("Experiment", back_populates="datapoint")
 
 def main():
     engine = create_engine("sqlite:///test.db", echo=True)
@@ -32,7 +36,7 @@ def main():
         print(f"\033[32mAdded 2 records into Experiment table. Row count: {session.query(Experiment).count()}\033[0m")
 
         for i in range(10):
-            session.add(DataPoint(real_value=random.random(), target_value=random.random()))
+            session.add(DataPoint(real_value=random.random(), target_value=random.random(), experiment_id=i%2+1))
         session.commit()
         print(f"\033[32mAdded 10 records into DataPoint table. Row count: {session.query(DataPoint).count()}\033[0m")
 
@@ -44,7 +48,7 @@ def main():
         data_point = session.scalars(select(DataPoint)).all()
         print(f"\033[32mTable DataPoint:\033[0m")
         for point in data_point:
-            print(f"\033[33mid: {point.id}, real_value: {point.real_value}, target_value: {point.target_value}\033[0m")
+            print(f"\033[33mid: {point.id}, real_value: {point.real_value}, target_value: {point.target_value}, experiment_id: {point.experiment_id}\033[0m")
 
         #updating Experiment rows
         for exp in experiments:
