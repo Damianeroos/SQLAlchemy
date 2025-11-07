@@ -17,8 +17,9 @@ class DataPoint(Base):
 
 def main():
     engine = create_engine("sqlite:///test.db", echo=True)
-    print(engine.connect())
+    print(f"\033[32mCreated engine: {engine.connect()}\033[0m")
     Base.metadata.create_all(engine)
+    print(f"\033[32mCreated/Altered tables\033[0m")
 
 
 if __name__ == "__main__":
